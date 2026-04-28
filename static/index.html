@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LinkVault</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d14;
+    --surface: #15152a;
+    --surface2: #1e1e38;
+    --border: #2a2a4a;
+    --accent: #6366f1;
+    --accent-h: #4f46e5;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --tag-bg: #1e1b4b;
+    --tag: #a5b4fc;
+    --danger: #ef4444;
+    --radius: 12px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13,13,20,.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .logo-icon { font-size: 22px; }
+  .logo-text { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+  .logo-text span { color: var(--accent); }
+
+  .search-wrap { flex: 1; max-width: 480px; position: relative; }
+  .search-wrap input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 16px 9px 40px;
+    color: var(--text); font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+  .search-badge {
+    display: none; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: var(--accent); color: #fff; font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 99px;
+  }
+  .search-badge.visible { display: block; }
+
+  .count-badge { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+  /* ── Add form ── */
+  .add-section {
+    max-width: 860px; margin: 28px auto 0; padding: 0 20px;
+  }
+  .add-form {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .add-form input {
+    flex: 1; min-width: 200px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 14px; color: var(--text);
+    font-size: 14px; outline: none; transition: border-color .2s;
+  }
+  .add-form input:focus { border-color: var(--accent); }
+  .add-form input::placeholder { color: var(--muted); }
+  .add-form input.tags-input { max-width: 200px; }
+  .btn-save {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 9px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background .2s, opacity .2s; white-space: nowrap; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-save:hover { background: var(--accent-h); }
+  .btn-save:disabled { opacity: .55; cursor: not-allowed; }
+
+  /* ── Grid ── */
+  .grid-section { max-width: 860px; margin: 24px auto 40px; padding: 0 20px; }
+  .grid-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .grid-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 14px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+    transition: border-color .2s, transform .15s;
+    animation: fadeIn .25s ease;
+    position: relative;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .card-top { display: flex; align-items: flex-start; gap: 10px; }
+  .favicon {
+    width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+    background: var(--surface2); object-fit: contain;
+  }
+  .favicon-fallback {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--surface2);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+  }
+  .card-title {
+    font-size: 14px; font-weight: 600; color: var(--text);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    line-height: 1.4;
+  }
+  .card-desc {
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+  .tag {
+    background: var(--tag-bg); color: var(--tag); font-size: 11px;
+    padding: 2px 8px; border-radius: 99px; font-weight: 500;
+  }
+  .domain { font-size: 11px; color: var(--muted); margin-left: auto; }
+  .btn-delete {
+    position: absolute; top: 10px; right: 10px;
+    background: none; border: none; color: var(--muted); cursor: pointer; font-size: 14px;
+    width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; transition: background .15s, color .15s; opacity: 0;
+  }
+  .card:hover .btn-delete { opacity: 1; }
+  .btn-delete:hover { background: rgba(239,68,68,.15); color: var(--danger); }
+
+  .card-link { text-decoration: none; display: contents; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 18px; border-radius: 10px;
+    font-size: 13px; font-weight: 500; opacity: 0;
+    transform: translateY(8px); transition: opacity .25s, transform .25s;
+    pointer-events: none; max-width: 300px;
+  }
+  #toast.show { opacity: 1; transform: none; }
+  #toast.error { border-color: var(--danger); color: var(--danger); }
+  #toast.success { border-color: #22c55e; color: #22c55e; }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* ── Spinner ── */
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3);
+    border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="/">
+    <span class="logo-icon">🔖</span>
+    <span class="logo-text">Link<span>Vault</span></span>
+  </a>
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input id="searchInput" type="text" placeholder="Search links semantically…" autocomplete="off" />
+    <span id="searchBadge" class="search-badge">AI</span>
+  </div>
+  <span class="count-badge" id="countBadge"></span>
+</header>
+
+<section class="add-section">
+  <form class="add-form" id="addForm">
+    <input id="urlInput" type="url" placeholder="https://paste-any-url.com" required />
+    <input id="tagsInput" type="text" class="tags-input" placeholder="tags (comma sep)" />
+    <button class="btn-save" type="submit" id="saveBtn">
+      <span id="saveBtnText">Save</span>
+    </button>
+  </form>
+</section>
+
+<section class="grid-section">
+  <div class="grid-header">
+    <span class="grid-label" id="gridLabel">All links</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<div id="toast"></div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const searchInput = document.getElementById('searchInput');
+  const searchBadge = document.getElementById('searchBadge');
+  const countBadge = document.getElementById('countBadge');
+  const gridLabel = document.getElementById('gridLabel');
+  const saveBtn = document.getElementById('saveBtn');
+  const saveBtnText = document.getElementById('saveBtnText');
+
+  let searchTimer = null;
+
+  // ── Toast ──
+  function toast(msg, type = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 3000);
+  }
+
+  // ── Render ──
+  function getDomain(url) {
+    try { return new URL(url).hostname.replace('www.', ''); } catch { return ''; }
+  }
+
+  function renderCard(link) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.id = link.id;
+
+    const tags = link.tags.map(t => `<span class="tag">${t}</span>`).join('');
+    const domain = getDomain(link.url);
+
+    card.innerHTML = `
+      <div class="card-top">
+        <img class="favicon" src="${link.favicon}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+        <span class="favicon-fallback" style="display:none">🔗</span>
+        <a class="card-title" href="${link.url}" target="_blank" rel="noopener">${link.title || link.url}</a>
+      </div>
+      ${link.description ? `<p class="card-desc">${link.description}</p>` : ''}
+      <div class="card-footer">
+        ${tags}
+        <span class="domain">${domain}</span>
+      </div>
+      <button class="btn-delete" title="Delete" data-id="${link.id}">✕</button>
+    `;
+
+    card.querySelector('.btn-delete').addEventListener('click', e => {
+      e.stopPropagation();
+      deleteLink(link.id, card);
+    });
+
+    return card;
+  }
+
+  function renderLinks(links) {
+    grid.innerHTML = '';
+    if (!links.length) {
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+        <div class="empty-icon">📭</div>
+        <p>No links yet. Paste a URL above to get started.</p>
+      </div>`;
+      countBadge.textContent = '';
+      return;
+    }
+    links.forEach(l => grid.appendChild(renderCard(l)));
+    countBadge.textContent = `${links.length} link${links.length !== 1 ? 's' : ''}`;
+  }
+
+  // ── Fetch all / search ──
+  async function loadLinks(q = '') {
+    const url = q ? `/links?q=${encodeURIComponent(q)}` : '/links';
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      gridLabel.textContent = q ? `Results for "${q}"` : 'All links';
+      renderLinks(data);
+    } catch {
+      toast('Failed to load links', 'error');
+    }
+  }
+
+  // ── Search ──
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.trim();
+    searchBadge.classList.toggle('visible', q.length > 0);
+    clearTimeout(searchTimer);
+    if (!q) { loadLinks(); return; }
+    searchTimer = setTimeout(() => loadLinks(q), 400);
+  });
+
+  // ── Add link ──
+  document.getElementById('addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = document.getElementById('urlInput').value.trim();
+    const tags = document.getElementById('tagsInput').value.trim();
+
+    saveBtn.disabled = true;
+    saveBtnText.textContent = '';
+    saveBtn.insertAdjacentHTML('beforeend', '<span class="spinner"></span>');
+
+    try {
+      const res = await fetch('/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, tags }),
+      });
+
+      if (res.status === 409) {
+        toast('Already saved!', 'error'); return;
+      }
+      if (!res.ok) {
+        const err = await res.json();
+        toast(err.detail || 'Error saving link', 'error'); return;
+      }
+
+      const link = await res.json();
+      const card = renderCard(link);
+
+      if (grid.querySelector('.empty')) grid.innerHTML = '';
+      grid.insertBefore(card, grid.firstChild);
+
+      document.getElementById('urlInput').value = '';
+      document.getElementById('tagsInput').value = '';
+      toast('Saved!', 'success');
+
+      const current = parseInt(countBadge.textContent) || 0;
+      countBadge.textContent = `${current + 1} link${current + 1 !== 1 ? 's' : ''}`;
+    } catch {
+      toast('Network error', 'error');
+    } finally {
+      saveBtn.disabled = false;
+      saveBtnText.textContent = 'Save';
+      saveBtn.querySelector('.spinner')?.remove();
+    }
+  });
+
+  // ── Delete ──
+  async function deleteLink(id, card) {
+    card.style.opacity = '0.4';
+    try {
+      const res = await fetch(`/links/${id}`, { method: 'DELETE' });
+      if (!res.ok) { card.style.opacity = '1'; toast('Delete failed', 'error'); return; }
+      card.style.transition = 'opacity .2s, transform .2s';
+      card.style.opacity = '0'; card.style.transform = 'scale(0.95)';
+      setTimeout(() => {
+        card.remove();
+        const remaining = grid.querySelectorAll('.card').length;
+        countBadge.textContent = remaining ? `${remaining} link${remaining !== 1 ? 's' : ''}` : '';
+        if (!remaining) grid.innerHTML = `<div class="empty" style="grid-column:1/-1">
+          <div class="empty-icon">📭</div><p>No links yet. Paste a URL above to get started.</p></div>`;
+      }, 200);
+    } catch { card.style.opacity = '1'; toast('Network error', 'error'); }
+  }
+
+  loadLinks();
+</script>
+</body>
+</html>
